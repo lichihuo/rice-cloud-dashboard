@@ -27,6 +27,14 @@
 
 `rice/master001/#`
 
+## 云端修改名称和编组
+
+新版本网页会发布配置命令：
+
+`CFG,SLOT=1,NAME=东田水位,GROUP=东田,TYPE=sensor`
+
+主站需要烧录支持 `CFG` 的新程序，收到后会保存到主站 Preferences，并回传该槽位 telemetry。
+
 ## 电机动作
 
 - `OPEN`：伸出到底

@@ -422,6 +422,36 @@
       overflow-wrap: anywhere;
     }
 
+    .config-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      padding: 10px;
+      border: 1px solid rgba(127, 171, 176, 0.16);
+      border-radius: 8px;
+      background: rgba(7, 15, 20, 0.44);
+    }
+
+    .config-grid .wide {
+      grid-column: 1 / -1;
+    }
+
+    .config-grid label {
+      margin-bottom: 5px;
+      font-size: 12px;
+    }
+
+    .config-grid input,
+    .config-grid select {
+      min-height: 36px;
+      padding: 0 10px;
+    }
+
+    .config-grid button {
+      min-height: 36px;
+      padding: 0 10px;
+    }
+
     .metric-grid {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1018,6 +1048,24 @@
             <strong>${escapeHtml(title)}</strong>
             <span>UID ${escapeHtml(uid)}　${escapeHtml(id)}　${escapeHtml(group)}</span>
           </div>
+          <div class="config-grid">
+            <div class="wide">
+              <label for="cfg-name-${node.slot}">名称</label>
+              <input id="cfg-name-${node.slot}" data-config-name="${node.slot}" maxlength="24" value="${escapeHtml(node.name)}" placeholder="从站名称">
+            </div>
+            <div>
+              <label for="cfg-group-${node.slot}">编组</label>
+              <input id="cfg-group-${node.slot}" data-config-group="${node.slot}" maxlength="24" value="${escapeHtml(node.group)}" placeholder="例如：东田">
+            </div>
+            <div>
+              <label for="cfg-type-${node.slot}">类型</label>
+              <select id="cfg-type-${node.slot}" data-config-type="${node.slot}">
+                <option value="sensor" ${node.type === "sensor" ? "selected" : ""}>温湿度水位</option>
+                <option value="motor" ${node.type === "motor" ? "selected" : ""}>电机推杆</option>
+              </select>
+            </div>
+            <button class="primary wide" data-save-config="${node.slot}">保存名称 / 编组</button>
+          </div>
           <div class="metric-grid">
             <div class="metric"><span>温度</span><strong>${escapeHtml(numText(node.temp, "°C"))}</strong></div>
             <div class="metric"><span>湿度</span><strong>${escapeHtml(numText(node.humi, "%"))}</strong></div>
@@ -1300,6 +1348,30 @@
       publishCommand(`CMD,ALL=1,ACTION=${action}`, `全体 ${ACTION_LABELS[action]}`);
     }
 
+    function configText(value) {
+      return String(value ?? "")
+        .trim()
+        .replace(/[,\r\n;]/g, " ")
+        .slice(0, 24);
+    }
+
+    function saveNodeConfig(slot) {
+      const name = configText(document.querySelector(`[data-config-name="${slot}"]`)?.value);
+      const group = configText(document.querySelector(`[data-config-group="${slot}"]`)?.value);
+      const type = document.querySelector(`[data-config-type="${slot}"]`)?.value === "motor" ? "motor" : "sensor";
+      const node = nodes[slot - 1];
+
+      node.name = name || node.name;
+      node.group = group;
+      node.type = type;
+      renderNode(slot);
+
+      publishCommand(
+        `CFG,SLOT=${slot},NAME=${name},GROUP=${group},TYPE=${type}`,
+        `槽位 ${slot} 配置已发送`
+      );
+    }
+
     function switchView(name) {
       state.currentView = name;
       document.querySelectorAll(".tab").forEach(btn => {
@@ -1341,6 +1413,12 @@
       });
 
       document.addEventListener("click", event => {
+        const saveBtn = event.target.closest("[data-save-config]");
+        if (saveBtn) {
+          saveNodeConfig(Number(saveBtn.dataset.saveConfig));
+          return;
+        }
+
         const actionBtn = event.target.closest("[data-action]");
         if (actionBtn) {
           const action = actionBtn.dataset.action;
