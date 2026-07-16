@@ -3,7 +3,14 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#071211">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="稻田控制">
   <title>稻田云端控制台</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="app-icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="app-icon.svg">
   <script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
   <style>
     :root {
@@ -306,6 +313,10 @@
       display: block;
     }
 
+    .map-view.active {
+      display: grid;
+    }
+
     .section-head {
       display: flex;
       align-items: center;
@@ -571,6 +582,214 @@
       align-items: end;
     }
 
+    .map-view {
+      grid-template-rows: auto 1fr;
+      min-height: 720px;
+      overflow: hidden;
+    }
+
+    .map-head-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .map-workspace {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 340px;
+      min-height: 650px;
+    }
+
+    .map-stage {
+      position: relative;
+      min-width: 0;
+      min-height: 650px;
+      background:
+        linear-gradient(90deg, rgba(53, 220, 203, 0.08) 1px, transparent 1px),
+        linear-gradient(rgba(53, 220, 203, 0.08) 1px, transparent 1px),
+        #0a1718;
+      background-size: 40px 40px;
+    }
+
+    #fieldMap {
+      position: absolute;
+      inset: 0;
+    }
+
+    .map-empty {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      padding: 24px;
+      text-align: center;
+      color: var(--muted);
+      background: rgba(7, 18, 17, 0.82);
+      z-index: 4;
+    }
+
+    .map-empty[hidden] {
+      display: none;
+    }
+
+    .map-sidebar {
+      border-left: 1px solid var(--line);
+      background: rgba(9, 18, 23, 0.98);
+      overflow: auto;
+      max-height: 650px;
+    }
+
+    .map-tool {
+      padding: 15px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .map-tool h3 {
+      margin: 0 0 12px;
+      font-size: 15px;
+    }
+
+    .map-tool-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .map-tool-grid .wide {
+      grid-column: 1 / -1;
+    }
+
+    .map-tool-grid label {
+      margin: 0;
+    }
+
+    .map-tool-grid button,
+    .map-tool-grid input,
+    .map-tool-grid select {
+      min-height: 40px;
+    }
+
+    .map-segment {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 6px;
+    }
+
+    .map-segment button.active {
+      color: #061311;
+      border-color: var(--cyan);
+      background: var(--cyan);
+      font-weight: 800;
+    }
+
+    .coord-row {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .map-status {
+      min-height: 38px;
+      margin-top: 10px;
+      padding: 9px 10px;
+      border: 1px solid rgba(127, 171, 176, 0.16);
+      border-radius: 6px;
+      color: var(--muted);
+      background: rgba(4, 12, 17, 0.72);
+      font-size: 12px;
+      line-height: 1.45;
+    }
+
+    .plot-list {
+      display: grid;
+      gap: 8px;
+    }
+
+    .plot-item {
+      display: grid;
+      grid-template-columns: 14px minmax(0, 1fr) auto;
+      gap: 9px;
+      align-items: center;
+      padding: 10px;
+      border: 1px solid rgba(127, 171, 176, 0.16);
+      border-radius: 6px;
+      background: rgba(7, 15, 20, 0.56);
+    }
+
+    .plot-color {
+      width: 12px;
+      height: 32px;
+      border-radius: 3px;
+    }
+
+    .plot-item strong,
+    .plot-item span {
+      display: block;
+      overflow-wrap: anywhere;
+    }
+
+    .plot-item span {
+      margin-top: 3px;
+      color: var(--muted);
+      font-size: 11px;
+    }
+
+    .plot-actions {
+      display: flex;
+      gap: 5px;
+    }
+
+    .plot-actions button {
+      min-height: 34px;
+      padding: 0 9px;
+      font-size: 12px;
+    }
+
+    .station-marker {
+      min-width: 38px;
+      height: 38px;
+      display: grid;
+      place-items: center;
+      border: 2px solid rgba(255, 255, 255, 0.86);
+      border-radius: 50% 50% 50% 8px;
+      transform: rotate(-45deg);
+      color: #04110f;
+      background: var(--cyan);
+      box-shadow: 0 5px 18px rgba(0, 0, 0, 0.42);
+      font-size: 12px;
+      font-weight: 900;
+    }
+
+    .station-marker span {
+      transform: rotate(45deg);
+    }
+
+    .station-marker.motor {
+      color: white;
+      background: var(--blue);
+    }
+
+    .station-marker.offline {
+      color: white;
+      background: var(--red);
+      opacity: 0.82;
+    }
+
+    .map-card-location {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .map-card-location button {
+      min-height: 34px;
+      padding: 0 10px;
+      font-size: 12px;
+    }
+
     .log-wrap {
       padding: 16px;
     }
@@ -682,6 +901,33 @@
         grid-template-columns: repeat(2, minmax(0, 1fr));
       }
 
+      .map-view {
+        min-height: 0;
+      }
+
+      .map-workspace {
+        grid-template-columns: 1fr;
+        min-height: 0;
+      }
+
+      .map-stage {
+        min-height: 56vh;
+        order: 1;
+      }
+
+      .map-sidebar {
+        order: 2;
+        max-height: none;
+        border-left: 0;
+        border-top: 1px solid var(--line);
+        padding-bottom: max(10px, env(safe-area-inset-bottom));
+      }
+
+      .section-head.map-heading {
+        align-items: flex-start;
+        flex-direction: column;
+      }
+
       .tabs {
         overflow-x: auto;
       }
@@ -704,6 +950,8 @@
         <span class="pill">订阅 <strong id="subText">--</strong></span>
         <span class="pill">最后消息 <strong id="lastMsgText">--</strong></span>
         <span class="pill">收 / 发 <strong id="rxTxText">0 / 0</strong></span>
+        <span class="pill">主站电量 <strong id="masterBatteryText">--</strong></span>
+        <button id="installAppBtn" class="ghost" hidden>安装到手机</button>
       </div>
     </header>
 
@@ -764,6 +1012,7 @@
     <nav class="tabs">
       <button class="tab active" data-view="slots">50 个从站</button>
       <button class="tab" data-view="groups">编组控制</button>
+      <button class="tab" data-view="map">卫星地图</button>
       <button class="tab" data-view="logs">消息日志</button>
     </nav>
 
@@ -803,6 +1052,98 @@
         <div id="groupGrid" class="group-grid"></div>
       </section>
 
+      <section id="view-map" class="panel view map-view">
+        <div class="section-head map-heading">
+          <div>
+            <h2>地块与从站地图</h2>
+            <p id="mapSyncText">本地已保存，等待云端同步</p>
+          </div>
+          <div class="map-head-actions">
+            <button id="fitMapBtn" class="ghost">显示全部</button>
+            <button id="locatePhoneBtn" class="primary">手机定位</button>
+          </div>
+        </div>
+        <div class="map-workspace">
+          <div class="map-stage">
+            <div id="fieldMap"></div>
+            <div id="mapEmpty" class="map-empty">
+              <div>
+                <strong>请先填写高德地图 JS API Key</strong>
+                <div>Key 类型选择“Web端（JS API）”</div>
+              </div>
+            </div>
+          </div>
+          <aside class="map-sidebar">
+            <section class="map-tool">
+              <h3>地图显示</h3>
+              <div class="map-segment">
+                <button id="standardMapBtn">标准地图</button>
+                <button id="satelliteMapBtn" class="active">卫星地图</button>
+              </div>
+            </section>
+
+            <section class="map-tool">
+              <h3>从站位置</h3>
+              <div class="map-tool-grid">
+                <label class="wide">从站
+                  <select id="mapNodeSelect"></select>
+                </label>
+                <label>经度
+                  <input id="mapLngInput" inputmode="decimal" placeholder="120.000000">
+                </label>
+                <label>纬度
+                  <input id="mapLatInput" inputmode="decimal" placeholder="30.000000">
+                </label>
+                <label class="wide">所属地块
+                  <select id="mapPlotSelect"></select>
+                </label>
+                <button id="placeNodeBtn">地图选点</button>
+                <button id="gpsNodeBtn">定位设为位置</button>
+                <button id="saveNodeLocationBtn" class="primary wide">保存从站位置</button>
+                <button id="clearNodeLocationBtn" class="ghost wide">清除从站位置</button>
+              </div>
+              <div id="nodeMapStatus" class="map-status">未选择位置</div>
+            </section>
+
+            <section class="map-tool">
+              <h3>地块绘制</h3>
+              <div class="map-tool-grid">
+                <label>地块名称
+                  <input id="plotNameInput" maxlength="24" placeholder="例如：东一号田">
+                </label>
+                <label>标记颜色
+                  <input id="plotColorInput" type="color" value="#35dccb">
+                </label>
+                <button id="startPlotBtn">开始绘制</button>
+                <button id="gpsPlotPointBtn">定位采点</button>
+                <button id="finishPlotBtn" class="primary" disabled>完成地块</button>
+                <button id="cancelPlotBtn" class="ghost" disabled>取消</button>
+                <button id="finishPlotEditBtn" class="primary wide" hidden>完成边界编辑</button>
+              </div>
+              <div id="plotDrawStatus" class="map-status">未在绘制</div>
+            </section>
+
+            <section class="map-tool">
+              <h3>已有地块</h3>
+              <div id="plotList" class="plot-list"></div>
+            </section>
+
+            <section class="map-tool">
+              <h3>高德地图配置</h3>
+              <div class="map-tool-grid">
+                <label class="wide">JS API Key
+                  <input id="amapKeyInput" autocomplete="off" spellcheck="false">
+                </label>
+                <label class="wide">安全密钥 Security JS Code
+                  <input id="amapSecurityInput" type="password" autocomplete="off" spellcheck="false">
+                </label>
+                <button id="saveMapKeyBtn" class="primary wide">保存并加载地图</button>
+              </div>
+            </section>
+          </aside>
+        </div>
+      </section>
+
       <section id="view-logs" class="panel view">
         <div class="section-head">
           <div>
@@ -823,10 +1164,14 @@
   <script>
     const SLOT_COUNT = 50;
     const OFFLINE_AFTER_MS = 90000;
+    const MAP_STORAGE_KEY = "riceCloud.mapState.v1";
+    const MAP_TOPIC_SUFFIX = "map/state";
     const DEFAULTS = {
       host: "wss://hf01777c.ala.cn-hangzhou.emqxsl.cn:8084/mqtt",
       baseTopic: "rice/master001",
-      username: "lixing"
+      username: "lixing",
+      mapCenter: [116.397428, 39.90923],
+      mapZoom: 16
     };
 
     const ACTION_LABELS = {
@@ -850,6 +1195,11 @@
       water: "",
       motor: "",
       count: "",
+      vbat: "",
+      bat: "",
+      lng: null,
+      lat: null,
+      plotId: "",
       rssi: null,
       snr: null,
       rx: 0,
@@ -867,7 +1217,27 @@
       tx: 0,
       logs: [],
       master: {},
-      currentView: "slots"
+      currentView: "slots",
+      installPrompt: null,
+      mapDirty: false
+    };
+
+    let mapState = loadMapState();
+    state.mapDirty = mapState.updatedAt > 0;
+    const mapRuntime = {
+      map: null,
+      layers: {},
+      markers: new Map(),
+      polygons: new Map(),
+      draftPath: [],
+      draftPolygon: null,
+      draftMarkers: [],
+      drawing: false,
+      placingNode: false,
+      polygonEditor: null,
+      editingPlotId: "",
+      locatedPosition: null,
+      loading: null
     };
 
     const el = {
@@ -876,6 +1246,7 @@
       subText: document.getElementById("subText"),
       lastMsgText: document.getElementById("lastMsgText"),
       rxTxText: document.getElementById("rxTxText"),
+      masterBatteryText: document.getElementById("masterBatteryText"),
       host: document.getElementById("hostInput"),
       baseTopic: document.getElementById("baseTopicInput"),
       username: document.getElementById("usernameInput"),
@@ -896,7 +1267,28 @@
       refreshGroupsBtn: document.getElementById("refreshGroupsBtn"),
       manualGroup: document.getElementById("manualGroupInput"),
       clearLogBtn: document.getElementById("clearLogBtn"),
-      toast: document.getElementById("toast")
+      toast: document.getElementById("toast"),
+      installAppBtn: document.getElementById("installAppBtn"),
+      mapSyncText: document.getElementById("mapSyncText"),
+      mapEmpty: document.getElementById("mapEmpty"),
+      mapNodeSelect: document.getElementById("mapNodeSelect"),
+      mapLng: document.getElementById("mapLngInput"),
+      mapLat: document.getElementById("mapLatInput"),
+      mapPlotSelect: document.getElementById("mapPlotSelect"),
+      nodeMapStatus: document.getElementById("nodeMapStatus"),
+      plotName: document.getElementById("plotNameInput"),
+      plotColor: document.getElementById("plotColorInput"),
+      plotDrawStatus: document.getElementById("plotDrawStatus"),
+      plotList: document.getElementById("plotList"),
+      startPlotBtn: document.getElementById("startPlotBtn"),
+      gpsPlotPointBtn: document.getElementById("gpsPlotPointBtn"),
+      finishPlotBtn: document.getElementById("finishPlotBtn"),
+      cancelPlotBtn: document.getElementById("cancelPlotBtn"),
+      finishPlotEditBtn: document.getElementById("finishPlotEditBtn"),
+      amapKey: document.getElementById("amapKeyInput"),
+      amapSecurity: document.getElementById("amapSecurityInput"),
+      standardMapBtn: document.getElementById("standardMapBtn"),
+      satelliteMapBtn: document.getElementById("satelliteMapBtn")
     };
 
     function padSlot(slot) {
@@ -949,14 +1341,152 @@
       showToast.timer = setTimeout(() => el.toast.classList.remove("show"), 2600);
     }
 
+    function emptyMapState() {
+      return {
+        version: 1,
+        updatedAt: 0,
+        layer: "satellite",
+        center: [...DEFAULTS.mapCenter],
+        zoom: DEFAULTS.mapZoom,
+        nodes: {},
+        plots: []
+      };
+    }
+
+    function validCoordinate(lng, lat) {
+      if (lng === null || lng === undefined || lat === null || lat === undefined || lng === "" || lat === "") return false;
+      return Number.isFinite(Number(lng)) && Number.isFinite(Number(lat)) &&
+        Number(lng) >= -180 && Number(lng) <= 180 && Number(lat) >= -90 && Number(lat) <= 90;
+    }
+
+    function normalizeMapState(raw) {
+      const clean = emptyMapState();
+      if (!raw || typeof raw !== "object") return clean;
+      clean.updatedAt = Number(raw.updatedAt) || 0;
+      clean.layer = raw.layer === "standard" ? "standard" : "satellite";
+      if (Array.isArray(raw.center) && validCoordinate(raw.center[0], raw.center[1])) {
+        clean.center = [Number(raw.center[0]), Number(raw.center[1])];
+      }
+      clean.zoom = Math.min(20, Math.max(3, Number(raw.zoom) || DEFAULTS.mapZoom));
+      if (raw.nodes && typeof raw.nodes === "object") {
+        Object.entries(raw.nodes).forEach(([slot, item]) => {
+          const slotNo = Number(slot);
+          if (slotNo < 1 || slotNo > SLOT_COUNT || !item || !validCoordinate(item.lng, item.lat)) return;
+          clean.nodes[String(slotNo)] = {
+            lng: Number(item.lng),
+            lat: Number(item.lat),
+            plotId: String(item.plotId || "").slice(0, 40)
+          };
+        });
+      }
+      if (Array.isArray(raw.plots)) {
+        clean.plots = raw.plots.slice(0, 80).map(item => ({
+          id: String(item?.id || `plot-${Date.now()}-${Math.random().toString(16).slice(2, 7)}`).slice(0, 40),
+          name: configText(item?.name || "未命名地块") || "未命名地块",
+          color: /^#[0-9a-f]{6}$/i.test(item?.color || "") ? item.color : "#35dccb",
+          path: Array.isArray(item?.path) ? item.path
+            .filter(point => Array.isArray(point) && validCoordinate(point[0], point[1]))
+            .slice(0, 240)
+            .map(point => [Number(point[0]), Number(point[1])]) : []
+        })).filter(item => item.path.length >= 3);
+      }
+      return clean;
+    }
+
+    function loadMapState() {
+      try {
+        return normalizeMapState(JSON.parse(localStorage.getItem(MAP_STORAGE_KEY) || "null"));
+      } catch {
+        return emptyMapState();
+      }
+    }
+
+    function applyMapStateToNodes() {
+      nodes.forEach(node => {
+        const saved = mapState.nodes[String(node.slot)];
+        node.lng = saved?.lng ?? null;
+        node.lat = saved?.lat ?? null;
+        node.plotId = saved?.plotId || "";
+      });
+    }
+
+    function mapTopic() {
+      return `${baseTopic()}/${MAP_TOPIC_SUFFIX}`;
+    }
+
+    function setMapSyncText(text) {
+      if (el.mapSyncText) el.mapSyncText.textContent = text;
+    }
+
+    function saveMapState(syncCloud = true) {
+      if (mapRuntime.map) {
+        const center = mapRuntime.map.getCenter();
+        if (center) mapState.center = [Number(center.lng), Number(center.lat)];
+        mapState.zoom = mapRuntime.map.getZoom();
+      }
+      mapState.updatedAt = Date.now();
+      localStorage.setItem(MAP_STORAGE_KEY, JSON.stringify(mapState));
+      state.mapDirty = syncCloud;
+      applyMapStateToNodes();
+      renderMapSelectors();
+      renderPlotList();
+      if (syncCloud) publishMapState();
+      else setMapSyncText("地图已保存到本机");
+    }
+
+    function publishMapState() {
+      if (!state.client || !state.connected) {
+        setMapSyncText("本地已保存，连接云端后可同步");
+        return;
+      }
+      const payload = JSON.stringify(mapState);
+      state.client.publish(mapTopic(), payload, { qos: 1, retain: true }, err => {
+        if (err) {
+          setMapSyncText("地图云端同步失败，本地数据仍保留");
+          addLog("ERR", mapTopic(), err.message || String(err));
+          return;
+        }
+        state.mapDirty = false;
+        setMapSyncText(`地图已同步 ${nowText()}`);
+        addLog("TX", mapTopic(), `地图状态 ${payload.length} bytes`);
+      });
+    }
+
+    function receiveMapState(data) {
+      const incoming = normalizeMapState(data);
+      if (!incoming.updatedAt) return;
+      if (incoming.updatedAt < mapState.updatedAt) {
+        if (state.mapDirty) publishMapState();
+        return;
+      }
+      mapState = incoming;
+      state.mapDirty = false;
+      localStorage.setItem(MAP_STORAGE_KEY, JSON.stringify(mapState));
+      applyMapStateToNodes();
+      renderMapSelectors();
+      renderPlotList();
+      if (mapRuntime.map) {
+        setMapLayer(mapState.layer, false);
+        renderMapFeatures();
+      }
+      setMapSyncText(`地图已从云端同步 ${nowText()}`);
+    }
+
     function loadSettings() {
       el.host.value = localStorage.getItem("riceCloud.host") || DEFAULTS.host;
       el.baseTopic.value = localStorage.getItem("riceCloud.baseTopic") || DEFAULTS.baseTopic;
       el.username.value = localStorage.getItem("riceCloud.username") || DEFAULTS.username;
+      el.amapKey.value = localStorage.getItem("riceCloud.amapKey") || "";
+      el.amapSecurity.value = localStorage.getItem("riceCloud.amapSecurity") || "";
       el.rememberPassword.checked = localStorage.getItem("riceCloud.rememberPassword") === "1";
       if (el.rememberPassword.checked) {
         el.password.value = localStorage.getItem("riceCloud.password") || "";
       }
+    }
+
+    function saveMapCredentials() {
+      localStorage.setItem("riceCloud.amapKey", el.amapKey.value.trim());
+      localStorage.setItem("riceCloud.amapSecurity", el.amapSecurity.value.trim());
     }
 
     function saveSettings() {
@@ -973,6 +1503,413 @@
 
     function baseTopic() {
       return el.baseTopic.value.trim().replace(/^\/+|\/+$/g, "") || DEFAULTS.baseTopic;
+    }
+
+    function ensureAmap() {
+      if (window.AMap) return Promise.resolve(window.AMap);
+      if (mapRuntime.loading) return mapRuntime.loading;
+      const key = el.amapKey.value.trim();
+      const security = el.amapSecurity.value.trim();
+      if (!key) return Promise.reject(new Error("请先填写高德地图 JS API Key"));
+
+      window._AMapSecurityConfig = security ? { securityJsCode: security } : {};
+      mapRuntime.loading = new Promise((resolve, reject) => {
+        const script = document.createElement("script");
+        script.src = `https://webapi.amap.com/maps?v=2.0&key=${encodeURIComponent(key)}&plugin=AMap.Scale,AMap.ToolBar,AMap.Geolocation,AMap.PolygonEditor`;
+        script.async = true;
+        script.onload = () => window.AMap ? resolve(window.AMap) : reject(new Error("地图脚本加载失败"));
+        script.onerror = () => reject(new Error("地图脚本加载失败，请检查网络与 Key"));
+        document.head.appendChild(script);
+      }).catch(error => {
+        mapRuntime.loading = null;
+        throw error;
+      });
+      return mapRuntime.loading;
+    }
+
+    async function initMap() {
+      if (mapRuntime.map) {
+        setTimeout(() => mapRuntime.map.resize(), 50);
+        return;
+      }
+      try {
+        const AMap = await ensureAmap();
+        mapRuntime.layers.standard = AMap.createDefaultLayer({ zooms: [3, 20] });
+        mapRuntime.layers.satellite = new AMap.TileLayer.Satellite({ zooms: [3, 20] });
+        mapRuntime.layers.road = new AMap.TileLayer.RoadNet({ zooms: [3, 20] });
+        mapRuntime.map = new AMap.Map("fieldMap", {
+          center: mapState.center,
+          zoom: mapState.zoom,
+          viewMode: "2D",
+          resizeEnable: true,
+          layers: mapState.layer === "standard"
+            ? [mapRuntime.layers.standard]
+            : [mapRuntime.layers.satellite, mapRuntime.layers.road]
+        });
+        mapRuntime.map.addControl(new AMap.Scale());
+        mapRuntime.map.addControl(new AMap.ToolBar({ position: { right: "12px", top: "12px" } }));
+        mapRuntime.map.on("click", handleMapClick);
+        mapRuntime.map.on("moveend", saveMapViewportSoon);
+        mapRuntime.map.on("zoomend", saveMapViewportSoon);
+        el.mapEmpty.hidden = true;
+        setMapLayer(mapState.layer, false);
+        renderMapFeatures();
+        if (mapRuntime.markers.size || mapRuntime.polygons.size) fitMapFeatures();
+      } catch (error) {
+        el.mapEmpty.hidden = false;
+        setMapSyncText(error.message || String(error));
+        showToast(error.message || "地图加载失败");
+      }
+    }
+
+    function saveMapViewportSoon() {
+      clearTimeout(saveMapViewportSoon.timer);
+      saveMapViewportSoon.timer = setTimeout(() => saveMapState(false), 700);
+    }
+
+    function setMapLayer(layer, syncCloud = true) {
+      mapState.layer = layer === "standard" ? "standard" : "satellite";
+      el.standardMapBtn.classList.toggle("active", mapState.layer === "standard");
+      el.satelliteMapBtn.classList.toggle("active", mapState.layer === "satellite");
+      if (mapRuntime.map) {
+        mapRuntime.map.setLayers(mapState.layer === "standard"
+          ? [mapRuntime.layers.standard]
+          : [mapRuntime.layers.satellite, mapRuntime.layers.road]);
+      }
+      if (syncCloud) saveMapState(true);
+    }
+
+    function renderMapSelectors() {
+      if (!el.mapNodeSelect) return;
+      const selectedSlot = Number(el.mapNodeSelect.value) || 1;
+      el.mapNodeSelect.innerHTML = nodes.map(node => {
+        const placed = validCoordinate(node.lng, node.lat) ? "●" : "○";
+        const name = node.name || (node.type === "motor" ? "电机从站" : "传感器从站");
+        return `<option value="${node.slot}">${placed} ${padSlot(node.slot)} ${escapeHtml(name)}</option>`;
+      }).join("");
+      el.mapNodeSelect.value = String(Math.min(SLOT_COUNT, Math.max(1, selectedSlot)));
+
+      const selectedPlot = el.mapPlotSelect.value;
+      el.mapPlotSelect.innerHTML = '<option value="">未分配地块</option>' + mapState.plots.map(plot =>
+        `<option value="${escapeHtml(plot.id)}">${escapeHtml(plot.name)}</option>`
+      ).join("");
+      if (mapState.plots.some(plot => plot.id === selectedPlot)) el.mapPlotSelect.value = selectedPlot;
+      syncSelectedNodeForm();
+    }
+
+    function syncSelectedNodeForm() {
+      const slot = Number(el.mapNodeSelect.value) || 1;
+      const node = nodes[slot - 1];
+      el.mapLng.value = validCoordinate(node.lng, node.lat) ? Number(node.lng).toFixed(6) : "";
+      el.mapLat.value = validCoordinate(node.lng, node.lat) ? Number(node.lat).toFixed(6) : "";
+      el.mapPlotSelect.value = node.plotId || "";
+      const plot = mapState.plots.find(item => item.id === node.plotId);
+      el.nodeMapStatus.textContent = validCoordinate(node.lng, node.lat)
+        ? `${Number(node.lng).toFixed(6)}, ${Number(node.lat).toFixed(6)}${plot ? ` · ${plot.name}` : ""}`
+        : "未设置位置";
+    }
+
+    function selectMapNode(slot, openMap = false) {
+      el.mapNodeSelect.value = String(slot);
+      syncSelectedNodeForm();
+      if (openMap) switchView("map");
+      const node = nodes[slot - 1];
+      if (mapRuntime.map && validCoordinate(node.lng, node.lat)) {
+        mapRuntime.map.setZoomAndCenter(Math.max(17, mapRuntime.map.getZoom()), [node.lng, node.lat]);
+      }
+    }
+
+    function handleMapClick(event) {
+      const point = [Number(event.lnglat.lng), Number(event.lnglat.lat)];
+      if (mapRuntime.drawing) {
+        addDraftPoint(point);
+        return;
+      }
+      if (mapRuntime.placingNode) {
+        el.mapLng.value = point[0].toFixed(6);
+        el.mapLat.value = point[1].toFixed(6);
+        el.nodeMapStatus.textContent = `待保存：${point[0].toFixed(6)}, ${point[1].toFixed(6)}`;
+        mapRuntime.placingNode = false;
+        showToast("位置已选，点击保存从站位置");
+      }
+    }
+
+    function saveSelectedNodeLocation() {
+      const slot = Number(el.mapNodeSelect.value);
+      const lng = Number(el.mapLng.value);
+      const lat = Number(el.mapLat.value);
+      if (!validCoordinate(lng, lat)) {
+        showToast("经纬度不正确");
+        return;
+      }
+      mapState.nodes[String(slot)] = {
+        lng,
+        lat,
+        plotId: el.mapPlotSelect.value || ""
+      };
+      saveMapState(true);
+      renderMapFeatures();
+      selectMapNode(slot);
+      showToast(`槽位 ${padSlot(slot)} 位置已保存`);
+    }
+
+    function clearSelectedNodeLocation() {
+      const slot = Number(el.mapNodeSelect.value);
+      delete mapState.nodes[String(slot)];
+      saveMapState(true);
+      renderMapFeatures();
+      syncSelectedNodeForm();
+      showToast(`槽位 ${padSlot(slot)} 位置已清除`);
+    }
+
+    function getPhonePosition() {
+      return new Promise((resolve, reject) => {
+        if (!mapRuntime.map || !window.AMap) {
+          reject(new Error("地图尚未加载"));
+          return;
+        }
+        mapRuntime.map.plugin("AMap.Geolocation", () => {
+          const geolocation = new AMap.Geolocation({
+            enableHighAccuracy: true,
+            timeout: 12000,
+            zoomToAccuracy: false,
+            showMarker: true,
+            showCircle: true
+          });
+          geolocation.getCurrentPosition((status, result) => {
+            if (status === "complete" && result?.position) {
+              const point = [Number(result.position.lng), Number(result.position.lat)];
+              mapRuntime.locatedPosition = point;
+              resolve(point);
+            } else {
+              reject(new Error(result?.message || "手机定位失败"));
+            }
+          });
+        });
+      });
+    }
+
+    async function locatePhone(mode = "center") {
+      try {
+        const point = await getPhonePosition();
+        mapRuntime.map.setZoomAndCenter(18, point);
+        if (mode === "node") {
+          el.mapLng.value = point[0].toFixed(6);
+          el.mapLat.value = point[1].toFixed(6);
+          el.nodeMapStatus.textContent = `定位待保存：${point[0].toFixed(6)}, ${point[1].toFixed(6)}`;
+        } else if (mode === "plot") {
+          if (!mapRuntime.drawing) startPlotDrawing();
+          addDraftPoint(point);
+        }
+        showToast("手机定位成功");
+      } catch (error) {
+        showToast(error.message || "手机定位失败");
+      }
+    }
+
+    function startPlotDrawing() {
+      if (!mapRuntime.map) {
+        showToast("先加载地图");
+        return;
+      }
+      stopPolygonEdit(false);
+      clearDraftPlot();
+      mapRuntime.drawing = true;
+      el.startPlotBtn.disabled = true;
+      el.finishPlotBtn.disabled = false;
+      el.cancelPlotBtn.disabled = false;
+      el.plotDrawStatus.textContent = "绘制中 · 0 个边界点";
+      showToast("可点击地图或用定位采点");
+    }
+
+    function addDraftPoint(point) {
+      if (!mapRuntime.drawing || !validCoordinate(point[0], point[1])) return;
+      mapRuntime.draftPath.push(point);
+      const marker = new AMap.CircleMarker({
+        center: point,
+        radius: 5,
+        strokeColor: "#ffffff",
+        strokeWeight: 2,
+        fillColor: el.plotColor.value,
+        fillOpacity: 1,
+        zIndex: 130
+      });
+      mapRuntime.map.add(marker);
+      mapRuntime.draftMarkers.push(marker);
+      if (mapRuntime.draftPolygon) mapRuntime.map.remove(mapRuntime.draftPolygon);
+      mapRuntime.draftPolygon = new AMap.Polygon({
+        path: mapRuntime.draftPath,
+        strokeColor: el.plotColor.value,
+        strokeWeight: 3,
+        fillColor: el.plotColor.value,
+        fillOpacity: 0.23,
+        zIndex: 110
+      });
+      mapRuntime.map.add(mapRuntime.draftPolygon);
+      el.plotDrawStatus.textContent = `绘制中 · ${mapRuntime.draftPath.length} 个边界点`;
+    }
+
+    function clearDraftPlot() {
+      if (mapRuntime.map) {
+        if (mapRuntime.draftPolygon) mapRuntime.map.remove(mapRuntime.draftPolygon);
+        if (mapRuntime.draftMarkers.length) mapRuntime.map.remove(mapRuntime.draftMarkers);
+      }
+      mapRuntime.draftPath = [];
+      mapRuntime.draftPolygon = null;
+      mapRuntime.draftMarkers = [];
+    }
+
+    function cancelPlotDrawing() {
+      clearDraftPlot();
+      mapRuntime.drawing = false;
+      el.startPlotBtn.disabled = false;
+      el.finishPlotBtn.disabled = true;
+      el.cancelPlotBtn.disabled = true;
+      el.plotDrawStatus.textContent = "未在绘制";
+    }
+
+    function finishPlotDrawing() {
+      if (mapRuntime.draftPath.length < 3) {
+        showToast("地块至少需要 3 个边界点");
+        return;
+      }
+      const name = configText(el.plotName.value) || `地块 ${mapState.plots.length + 1}`;
+      mapState.plots.push({
+        id: `plot-${Date.now().toString(36)}`,
+        name,
+        color: el.plotColor.value,
+        path: mapRuntime.draftPath.map(point => [...point])
+      });
+      cancelPlotDrawing();
+      el.plotName.value = "";
+      saveMapState(true);
+      renderMapFeatures();
+      showToast(`${name} 已保存`);
+    }
+
+    function renderPlotList() {
+      if (!el.plotList) return;
+      if (!mapState.plots.length) {
+        el.plotList.innerHTML = '<div class="map-status">暂无地块</div>';
+        return;
+      }
+      el.plotList.innerHTML = mapState.plots.map(plot => {
+        const nodeCount = Object.values(mapState.nodes).filter(item => item.plotId === plot.id).length;
+        return `<div class="plot-item">
+          <span class="plot-color" style="background:${escapeHtml(plot.color)}"></span>
+          <div><strong>${escapeHtml(plot.name)}</strong><span>${plot.path.length} 个边界点 · ${nodeCount} 个从站</span></div>
+          <div class="plot-actions">
+            <button data-focus-plot="${escapeHtml(plot.id)}">查看</button>
+            <button data-edit-plot="${escapeHtml(plot.id)}">编辑</button>
+            <button class="danger" data-delete-plot="${escapeHtml(plot.id)}">删除</button>
+          </div>
+        </div>`;
+      }).join("");
+    }
+
+    function renderMapFeatures() {
+      if (!mapRuntime.map || !window.AMap) return;
+      mapRuntime.markers.forEach(marker => mapRuntime.map.remove(marker));
+      mapRuntime.polygons.forEach(polygon => mapRuntime.map.remove(polygon));
+      mapRuntime.markers.clear();
+      mapRuntime.polygons.clear();
+
+      mapState.plots.forEach(plot => {
+        const polygon = new AMap.Polygon({
+          path: plot.path,
+          strokeColor: plot.color,
+          strokeWeight: 3,
+          fillColor: plot.color,
+          fillOpacity: 0.22,
+          zIndex: 40,
+          extData: { plotId: plot.id }
+        });
+        polygon.on("click", () => focusPlot(plot.id));
+        mapRuntime.map.add(polygon);
+        mapRuntime.polygons.set(plot.id, polygon);
+      });
+
+      nodes.forEach(node => {
+        if (!validCoordinate(node.lng, node.lat)) return;
+        const markerClass = `station-marker ${node.type === "motor" ? "motor" : ""} ${node.online ? "" : "offline"}`;
+        const marker = new AMap.Marker({
+          position: [node.lng, node.lat],
+          anchor: "bottom-center",
+          draggable: true,
+          zIndex: 150,
+          content: `<div class="${markerClass}"><span>${padSlot(node.slot)}</span></div>`,
+          title: node.name || `从站 ${padSlot(node.slot)}`
+        });
+        marker.on("click", () => selectMapNode(node.slot));
+        marker.on("dragend", event => {
+          mapState.nodes[String(node.slot)] = {
+            lng: Number(event.lnglat.lng),
+            lat: Number(event.lnglat.lat),
+            plotId: node.plotId || ""
+          };
+          saveMapState(true);
+          syncSelectedNodeForm();
+        });
+        mapRuntime.map.add(marker);
+        mapRuntime.markers.set(node.slot, marker);
+      });
+    }
+
+    function fitMapFeatures() {
+      if (!mapRuntime.map) return;
+      const overlays = [...mapRuntime.markers.values(), ...mapRuntime.polygons.values()];
+      if (overlays.length) mapRuntime.map.setFitView(overlays, false, [80, 80, 80, 80], 18);
+      else locatePhone("center");
+    }
+
+    function focusPlot(plotId) {
+      const polygon = mapRuntime.polygons.get(plotId);
+      if (polygon && mapRuntime.map) mapRuntime.map.setFitView([polygon], false, [60, 60, 60, 60], 19);
+    }
+
+    function editPlot(plotId) {
+      if (!mapRuntime.map) return;
+      stopPolygonEdit(false);
+      const polygon = mapRuntime.polygons.get(plotId);
+      if (!polygon) return;
+      mapRuntime.map.plugin("AMap.PolygonEditor", () => {
+        mapRuntime.polygonEditor = new AMap.PolygonEditor(mapRuntime.map, polygon);
+        mapRuntime.editingPlotId = plotId;
+        mapRuntime.polygonEditor.open();
+        el.finishPlotEditBtn.hidden = false;
+        el.plotDrawStatus.textContent = `正在编辑：${mapState.plots.find(item => item.id === plotId)?.name || "地块"}`;
+      });
+    }
+
+    function stopPolygonEdit(save = true) {
+      if (!mapRuntime.polygonEditor) return;
+      const plot = mapState.plots.find(item => item.id === mapRuntime.editingPlotId);
+      const polygon = mapRuntime.polygons.get(mapRuntime.editingPlotId);
+      if (save && plot && polygon) {
+        plot.path = polygon.getPath().map(point => [Number(point.lng), Number(point.lat)]);
+      }
+      mapRuntime.polygonEditor.close();
+      mapRuntime.polygonEditor = null;
+      mapRuntime.editingPlotId = "";
+      el.finishPlotEditBtn.hidden = true;
+      el.plotDrawStatus.textContent = "未在绘制";
+      if (save) {
+        saveMapState(true);
+        renderMapFeatures();
+        showToast("地块边界已保存");
+      }
+    }
+
+    function deletePlot(plotId) {
+      const plot = mapState.plots.find(item => item.id === plotId);
+      if (!plot || !confirm(`删除地块“${plot.name}”？`)) return;
+      mapState.plots = mapState.plots.filter(item => item.id !== plotId);
+      Object.values(mapState.nodes).forEach(item => {
+        if (item.plotId === plotId) item.plotId = "";
+      });
+      saveMapState(true);
+      renderMapFeatures();
+      showToast("地块已删除");
     }
 
     function setConnectionStatus(mode, text) {
@@ -1071,10 +2008,15 @@
             <div class="metric"><span>湿度</span><strong>${escapeHtml(numText(node.humi, "%"))}</strong></div>
             <div class="metric"><span>水位</span><strong>${escapeHtml(textOrDash(node.water))}</strong></div>
             <div class="metric"><span>计数</span><strong>${escapeHtml(textOrDash(node.count))}</strong></div>
+            <div class="metric"><span>电池</span><strong class="small">${escapeHtml(node.bat ? `${node.bat}%${node.vbat ? ` · ${node.vbat}V` : ""}` : (node.vbat ? `${node.vbat}V` : "--"))}</strong></div>
             <div class="metric"><span>电机</span><strong class="small">${escapeHtml(textOrDash(node.motor))}</strong></div>
             <div class="metric"><span>RSSI / SNR</span><strong class="small">${escapeHtml(rssiSnr)}</strong></div>
             <div class="metric"><span>收 / 发 / 丢</span><strong class="small">${escapeHtml(`${node.rx || 0} / ${node.tx || 0} / ${node.lost || 0}`)}</strong></div>
             <div class="metric"><span>最后更新</span><strong class="small">${escapeHtml(last)}</strong></div>
+          </div>
+          <div class="map-card-location">
+            <span>${validCoordinate(node.lng, node.lat) ? `${Number(node.lng).toFixed(5)}, ${Number(node.lat).toFixed(5)}` : "未设置地图位置"}</span>
+            <button data-map-node="${node.slot}">地图定位</button>
           </div>
           <div class="actions">
             <button data-slot="${node.slot}" data-action="OPEN">伸出</button>
@@ -1096,6 +2038,7 @@
       old.replaceWith(wrapper.firstElementChild);
       updateStats();
       if (state.currentView === "groups") renderGroups();
+      if (state.currentView === "map" && mapRuntime.map) renderMapFeatures();
     }
 
     function updateStats() {
@@ -1204,6 +2147,8 @@
       node.water = String(data.water ?? node.water ?? "").trim();
       node.motor = String(data.motor ?? node.motor ?? "").trim();
       node.count = String(data.count ?? node.count ?? "").trim();
+      node.vbat = String(data.vbat ?? node.vbat ?? "").trim();
+      node.bat = String(data.bat ?? node.bat ?? "").trim();
       node.rssi = data.rssi ?? node.rssi;
       node.snr = data.snr ?? node.snr;
       node.rx = data.rx ?? node.rx;
@@ -1221,10 +2166,14 @@
       el.lastMsgText.textContent = nowText();
       updateStats();
 
-      if (topic.endsWith("/telemetry") && data) {
+      if (topic === mapTopic() && data) {
+        receiveMapState(data);
+      } else if (topic.endsWith("/telemetry") && data) {
         updateNodeFromTelemetry(data, topic);
       } else if (topic.endsWith("/status") && data) {
         state.master = data;
+        const battery = data.bat ? `${data.bat}%${data.vbat ? ` · ${data.vbat}V` : ""}` : (data.vbat ? `${data.vbat}V` : "--");
+        el.masterBatteryText.textContent = battery;
       }
 
       addLog("RX", topic, text);
@@ -1273,6 +2222,9 @@
           }
           el.subText.textContent = topic;
           addLog("SUB", topic, "OK");
+          setTimeout(() => {
+            if (state.connected && state.mapDirty && mapState.updatedAt) publishMapState();
+          }, 1400);
           showToast("云端已连接");
         });
       });
@@ -1381,6 +2333,11 @@
         view.classList.toggle("active", view.id === `view-${name}`);
       });
       if (name === "groups") renderGroups();
+      if (name === "map") {
+        renderMapSelectors();
+        renderPlotList();
+        initMap();
+      }
       if (name === "logs") renderLogs();
     }
 
@@ -1413,6 +2370,12 @@
       });
 
       document.addEventListener("click", event => {
+        const mapNodeBtn = event.target.closest("[data-map-node]");
+        if (mapNodeBtn) {
+          selectMapNode(Number(mapNodeBtn.dataset.mapNode), true);
+          return;
+        }
+
         const saveBtn = event.target.closest("[data-save-config]");
         if (saveBtn) {
           saveNodeConfig(Number(saveBtn.dataset.saveConfig));
@@ -1430,7 +2393,59 @@
         const manualBtn = event.target.closest("[data-manual-group-action]");
         if (manualBtn) {
           commandGroup(el.manualGroup.value, manualBtn.dataset.manualGroupAction);
+          return;
         }
+
+        const focusPlotBtn = event.target.closest("[data-focus-plot]");
+        if (focusPlotBtn) {
+          focusPlot(focusPlotBtn.dataset.focusPlot);
+          return;
+        }
+
+        const editPlotBtn = event.target.closest("[data-edit-plot]");
+        if (editPlotBtn) {
+          editPlot(editPlotBtn.dataset.editPlot);
+          return;
+        }
+
+        const deletePlotBtn = event.target.closest("[data-delete-plot]");
+        if (deletePlotBtn) {
+          deletePlot(deletePlotBtn.dataset.deletePlot);
+        }
+      });
+
+      el.standardMapBtn.addEventListener("click", () => setMapLayer("standard"));
+      el.satelliteMapBtn.addEventListener("click", () => setMapLayer("satellite"));
+      document.getElementById("fitMapBtn").addEventListener("click", fitMapFeatures);
+      document.getElementById("locatePhoneBtn").addEventListener("click", () => locatePhone("center"));
+      document.getElementById("placeNodeBtn").addEventListener("click", () => {
+        if (!mapRuntime.map) {
+          showToast("先加载地图");
+          return;
+        }
+        mapRuntime.placingNode = true;
+        el.nodeMapStatus.textContent = "请在地图上点击从站位置";
+      });
+      document.getElementById("gpsNodeBtn").addEventListener("click", () => locatePhone("node"));
+      document.getElementById("saveNodeLocationBtn").addEventListener("click", saveSelectedNodeLocation);
+      document.getElementById("clearNodeLocationBtn").addEventListener("click", clearSelectedNodeLocation);
+      el.mapNodeSelect.addEventListener("change", syncSelectedNodeForm);
+      el.startPlotBtn.addEventListener("click", startPlotDrawing);
+      el.gpsPlotPointBtn.addEventListener("click", () => locatePhone("plot"));
+      el.finishPlotBtn.addEventListener("click", finishPlotDrawing);
+      el.cancelPlotBtn.addEventListener("click", cancelPlotDrawing);
+      el.finishPlotEditBtn.addEventListener("click", () => stopPolygonEdit(true));
+      document.getElementById("saveMapKeyBtn").addEventListener("click", () => {
+        saveMapCredentials();
+        initMap();
+      });
+
+      el.installAppBtn.addEventListener("click", async () => {
+        if (!state.installPrompt) return;
+        state.installPrompt.prompt();
+        await state.installPrompt.userChoice;
+        state.installPrompt = null;
+        el.installAppBtn.hidden = true;
       });
 
       [el.host, el.baseTopic, el.username].forEach(input => {
@@ -1440,9 +2455,31 @@
       el.password.addEventListener("change", saveSettings);
     }
 
+    function setupPwa() {
+      window.addEventListener("beforeinstallprompt", event => {
+        event.preventDefault();
+        state.installPrompt = event;
+        el.installAppBtn.hidden = false;
+      });
+      window.addEventListener("appinstalled", () => {
+        state.installPrompt = null;
+        el.installAppBtn.hidden = true;
+        showToast("稻田控制已安装");
+      });
+      if ("serviceWorker" in navigator) {
+        navigator.serviceWorker.register("sw.js").catch(error => {
+          addLog("ERR", "service-worker", error.message || String(error));
+        });
+      }
+    }
+
     loadSettings();
+    applyMapStateToNodes();
     buildNodeCards();
+    renderMapSelectors();
+    renderPlotList();
     bindEvents();
+    setupPwa();
     renderLogs();
     setButtons();
     setConnectionStatus("", "未连接");

@@ -1,0 +1,21 @@
+{
+  "name": "稻田 LoRa 云端控制",
+  "short_name": "稻田控制",
+  "description": "50 个 LoRa 从站、编组、电机与地块地图控制",
+  "lang": "zh-CN",
+  "id": "./",
+  "start_url": "./?source=pwa",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#071211",
+  "theme_color": "#071211",
+  "icons": [
+    {
+      "src": "app-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
